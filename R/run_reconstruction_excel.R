@@ -4,7 +4,7 @@
 #' Reads one or more Excel sheets containing a fertility schedule and an
 #' optional observed-survivorship profile. The default workbook is designed for
 #' direct use: it starts with an overview and then provides one result sheet per
-#' processed input sheet. A full audit workbook can be requested when candidate
+#' analysed input sheet. A full audit workbook can be requested when candidate
 #' and profile diagnostics are needed.
 #'
 #' @param input_file Optional path to an existing Excel workbook. When omitted or
@@ -29,14 +29,15 @@
 #' @param survivorship_column Optional explicit observed-survivorship column
 #'   name.
 #' @param beta_column Optional explicit fixed-beta column name.
-#' @param tol Positive numerical tolerance for root finding.
+#' @param tol Positive numerical tolerance for root finding in log-alpha.
 #' @param r0_tolerance Positive numerical tolerance for the \eqn{R_0 = 1}
 #'   check.
 #' @param output_detail One of \code{"standard"} or \code{"full"}. The
 #'   default \code{"standard"} output contains only \code{Overview} and one
-#'   \code{Result_<sheet>} worksheet per processed input sheet. The
+#'   \code{Result_<sheet>} worksheet per analysed input sheet. The
 #'   \code{"full"} output additionally contains \code{Candidates_<sheet>}
-#'   for select and scan routes, \code{Profiles_<sheet>} for scan routes, and
+#'   for select and scan routes (and failed fixed-beta routes),
+#'   \code{Profiles_<sheet>} for scan routes, and
 #'   a final \code{Metadata} worksheet.
 #'
 #' @details
@@ -63,14 +64,22 @@
 #' candidates, or terminal-window-admissible candidates when a terminal window
 #' is supplied.
 #'
+#' Reconstruction failures are recorded as Failed in Overview, with the
+#' reason in Notes and the corresponding result sheet. The other input
+#' sheets are analysed normally. Full output includes available candidate
+#' diagnostics even when no valid profile can be reconstructed. Invalid input
+#' tables and workbook I/O errors raise an error.
+#'
 #' The Excel workflow analyses fertility exactly as supplied; it never applies
 #' implicit fertility normalisation. When a schedule must be rescaled relative
 #' to a reference survivorship profile, use [normalize_fertility()] in R first
 #' and save the resulting fertility values to the workbook.
 #'
 #' @return Invisibly, a list with \code{output_file}, one result object per
-#'   processed input sheet, and a metadata table that also records skipped
-#'   sheets. Metadata is returned regardless of \code{output_detail}.
+#'   analysed input sheet, and a metadata table that records processed, failed
+#'   and skipped sheets. For a failed fixed or select route, the result is
+#'   an error condition containing numerical diagnostics. Metadata is returned
+#'   regardless of \code{output_detail}.
 #'
 #' @examples
 #' \dontrun{
@@ -311,16 +320,68 @@ run_reconstruction_excel <- function(
       note <- "terminal_window is not used for a fixed-beta reconstruction."
     }
 
-    if (identical(route, "select")) {
-      result <- select_beta(
-        fertility_rates = prepared$fertility_rates,
-        lx_observed = prepared$lx_observed,
-        beta_values = beta_values,
-        tol = tol,
-        r0_tolerance = r0_tolerance
-      )
+    # Catch only expected reconstruction failures. Input-validation and
+    # workbook errors retain their usual error behaviour.
+    result <- tryCatch(
+      if (identical(route, "select")) {
+        select_beta(
+          fertility_rates = prepared$fertility_rates,
+          lx_observed = prepared$lx_observed,
+          beta_values = beta_values, tol = tol, r0_tolerance = r0_tolerance
+        )
+      } else if (identical(route, "fixed")) {
+        reconstruct_population(
+          fertility_rates = prepared$fertility_rates,
+          beta = prepared$fixed_beta, tol = tol, r0_tolerance = r0_tolerance
+        )
+      } else {
+        scan_beta(
+          fertility_rates = prepared$fertility_rates, beta_values = beta_values,
+          tol = tol, r0_tolerance = r0_tolerance, terminal_window = terminal_window
+        )
+      },
+      stable_population_reconstruction_error = function(e) e
+    )
 
+    sheet_status <- "processed"
+    if (inherits(result, "stable_population_reconstruction_error")) {
+      sheet_status <- "failed"
+      diagnostic <- result$diagnostics
+      note <- paste(c(if (!is.na(note)) note, conditionMessage(result)),
+                    collapse = " ")
+      overview_candidate_status <- "No valid reconstruction"
+      write_reconstruction_table(
+        workbook, result_sheet,
+        data.frame(Status = "Failed", Details = note),
+        title = "Reconstruction failed"
+      )
+      if (identical(output_detail, "full")) {
+        candidates_sheet <- make_reconstruction_sheet_name(
+          "Candidates", sheet, used_names
+        )
+        used_names <- c(used_names, candidates_sheet)
+        diagnostic_table <- if (identical(route, "select")) {
+          diagnostic$results
+        } else {
+          data.frame(beta = diagnostic$beta, alpha_approximation = diagnostic$alpha,
+                     R0 = diagnostic$R0, residual = diagnostic$residual,
+                     converged = diagnostic$converged, status = diagnostic$status)
+        }
+        write_reconstruction_table(workbook, candidates_sheet, diagnostic_table)
+      }
+    } else if (identical(route, "select")) {
       result_note <- if (is.na(note)) NULL else note
+      failed_candidates <- result$results[!result$results$stable, , drop = FALSE]
+      if (nrow(failed_candidates) > 0L) {
+        result_note <- paste(
+          c(result_note, paste0(nrow(failed_candidates),
+            " beta candidate(s) failed: ",
+            paste(unique(failed_candidates$status), collapse = ", "), ".")),
+          collapse = " "
+        )
+        note <- result_note
+        overview_candidate_status <- make_reconstruction_scan_candidate_status(result$scan)
+      }
       if (isTRUE(result$beta_at_boundary)) {
         result_note <- paste(
           c(result_note, result$beta_boundary_note),
@@ -370,13 +431,6 @@ run_reconstruction_excel <- function(
       overview_lx_terminal <- format_reconstruction_number(selected_lx_terminal)
 
     } else if (identical(route, "fixed")) {
-      result <- reconstruct_population(
-        fertility_rates = prepared$fertility_rates,
-        beta = prepared$fixed_beta,
-        tol = tol,
-        r0_tolerance = r0_tolerance
-      )
-
       demographic_profile <- derive_demographic_profile(
         lx = result$lx,
         fertility_rates = prepared$fertility_rates,
@@ -401,14 +455,6 @@ run_reconstruction_excel <- function(
       overview_lx_terminal <- format_reconstruction_number(selected_lx_terminal)
 
     } else {
-      result <- scan_beta(
-        fertility_rates = prepared$fertility_rates,
-        beta_values = beta_values,
-        tol = tol,
-        r0_tolerance = r0_tolerance,
-        terminal_window = terminal_window
-      )
-
       n_stable <- sum(result$summary$stable)
       scan_note <- if (n_stable == 0L) {
         paste(
@@ -479,15 +525,22 @@ run_reconstruction_excel <- function(
         " (", length(beta_values), " candidates)"
       )
       overview_candidate_status <- make_reconstruction_scan_candidate_status(result)
-      if (is.na(note)) {
-        note <- scan_note
+      note <- scan_note
+      if (n_stable < nrow(result$summary)) {
+        note <- paste0(note, " ", nrow(result$summary) - n_stable,
+                       " beta candidate(s) failed. Solver status: ",
+                       paste(unique(result$summary$status[!result$summary$stable]),
+                             collapse = ", "), ".")
+      }
+      if (n_stable == 0L) {
+        sheet_status <- "failed"
       }
     }
 
     results[[sheet]] <- result
     metadata_rows[[length(metadata_rows) + 1L]] <- data.frame(
       sheet = sheet,
-      status = "processed",
+      status = sheet_status,
       route = route,
       n_age = length(prepared$fertility_rates),
       n_beta = if (identical(route, "fixed")) 1L else length(beta_values),
@@ -517,7 +570,11 @@ run_reconstruction_excel <- function(
       stringsAsFactors = FALSE
     )
 
-    message("Processed sheet '", sheet, "' through the ", route, " route.")
+    if (identical(sheet_status, "failed")) {
+      message("Failed sheet '", sheet, "': ", note)
+    } else {
+      message("Processed sheet '", sheet, "' through the ", route, " route.")
+    }
   }
 
   if (length(results) == 0L) {
@@ -541,6 +598,11 @@ run_reconstruction_excel <- function(
 
   openxlsx::saveWorkbook(workbook, output_file, overwrite = TRUE)
 
+  n_failed <- sum(metadata$status == "failed")
+  if (n_failed > 0L) {
+    warning(n_failed, " sheet(s) failed reconstruction. See Overview and Notes in ",
+            output_file, ".", call. = FALSE)
+  }
   message("Reconstruction complete. Output saved to ", output_file, ".")
 
   invisible(list(

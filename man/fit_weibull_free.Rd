@@ -21,9 +21,11 @@ fit_weibull_free(
 \item{fertility_rates}{Optional fertility schedule of the same length as
 \code{lx_observed}.}
 
-\item{start_alpha}{Optional positive starting value for \eqn{\alpha}.}
+\item{start_alpha}{Optional positive starting value for \eqn{\alpha},
+within \code{alpha_bounds}.}
 
-\item{start_beta}{Optional positive starting value for \eqn{\beta}.}
+\item{start_beta}{Optional positive starting value for \eqn{\beta},
+within \code{beta_bounds}.}
 
 \item{alpha_bounds}{Positive lower and upper bounds for \eqn{\alpha}.}
 
@@ -52,8 +54,12 @@ both parameters are free. If \code{fertility_rates} are supplied, they are
 used only after fitting to report the \eqn{R_0} implied by the free profile.
 
 The optimizer uses several starts on a log parameter scale and retains the
-best converged fit when available. Inspect \code{attempts} if convergence
+best converged fit when available. A log-scale midpoint supplies a starting
+value when the beta bounds exclude the usual starts. Inspect \code{attempts} if convergence
 diagnostics or sensitivity to starting values are relevant.
+
+Rounding-level violations of the survivorship constraints are corrected
+within the supplied validation tolerance. Larger deviations raise an error.
 }
 \examples{
 lx_observed <- c(1, 0.92, 0.78, 0.57, 0.33, 0.12)

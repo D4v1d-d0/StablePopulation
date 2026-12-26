@@ -16,7 +16,7 @@ reconstruct_population(
 
 \item{beta}{Positive Weibull shape parameter.}
 
-\item{tol}{Positive numerical tolerance for root finding.}
+\item{tol}{Positive numerical tolerance for root finding in log-alpha.}
 
 \item{r0_tolerance}{Positive tolerance used to assess numerical agreement
 with \eqn{R_0 = 1}.}

@@ -81,7 +81,8 @@ find_stablepopulations_root <- function() {
 #' archive that contains \code{inst/extdata/Input_Data.xlsx}. The historical
 #' workbook is excluded from built package artifacts, and installed package
 #' libraries are generally not writable, so this is not a supported installed-
-#' package workflow.
+#' package workflow. Reconstruction failures are reported by sheet and the
+#' remaining sheets continue to be processed.
 #'
 #' For new analyses, use \code{run_reconstruction_excel()}, which accepts an
 #' external workbook and writes results to a user-selected or automatically
@@ -124,7 +125,15 @@ run_analysis <- function() {
     fertility_rates <- as.numeric(data[[2]][-1])
     beta_value <- as.numeric(data[[3]][2])
 
-    alpha_value <- find_alphas(beta_value, fertility_rates, tol = 1e-22)
+    alpha_value <- tryCatch(
+      find_alphas(beta_value, fertility_rates, tol = 1e-22),
+      stable_population_reconstruction_error = function(e) e
+    )
+    if (inherits(alpha_value, "stable_population_reconstruction_error")) {
+      warning("Failed sheet '", sheet, "': ", conditionMessage(alpha_value),
+              call. = FALSE)
+      next
+    }
     result <- calculate_population(alpha_value, beta_value, fertility_rates)
 
     population_matrix <- result$population

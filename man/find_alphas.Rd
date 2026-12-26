@@ -12,7 +12,7 @@ find_alphas(beta, fertility_rates, tol = 1e-22)
 \item{fertility_rates}{A numeric vector of age-specific fertility values
 \eqn{m_x}.}
 
-\item{tol}{A positive numeric value. Numerical tolerance passed to
+\item{tol}{A positive numeric value. Numerical tolerance in log-alpha passed to
 \code{\link[stats]{uniroot}}. Default is \code{1e-22}.}
 }
 \value{
@@ -24,6 +24,10 @@ constraint.
 Finds the Weibull scale parameter \eqn{\alpha} associated with a fixed shape
 parameter \eqn{\beta}, using the stable-stationary constraint
 \eqn{\sum_x l_x m_x = 1}.
+}
+\details{
+Uses the shared log-alpha root solver and verifies the demographic
+residual. A failed reconstruction raises an informative error.
 }
 \examples{
 find_alphas(

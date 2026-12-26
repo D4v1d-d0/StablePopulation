@@ -24,12 +24,15 @@
 #' explicitly normalised schedule are different analyses and should remain
 #' distinguishable.
 #'
+#' Rounding-level violations of the survivorship constraints are corrected
+#' within the supplied validation tolerance. Larger deviations raise an error.
+#'
 #' @param fertility_rates Numeric vector of non-negative age-specific fertility
 #'   rates.
 #' @param lx_observed Numeric observed survivorship profile. It must have the
 #'   same length as \code{fertility_rates}, start at one, and be non-increasing.
 #' @param beta_values Positive Weibull shape values to scan.
-#' @param tol Positive numerical tolerance for root finding.
+#' @param tol Positive numerical tolerance for root finding in log-alpha.
 #' @param r0_tolerance Positive tolerance for the numerical \eqn{R_0} check.
 #' @param lx_tolerance Positive tolerance used to validate \code{lx_observed}.
 #'
@@ -87,9 +90,10 @@ select_beta <- function(
   # Compare only profiles that satisfy the requested R0 tolerance.
   stable_index <- which(results$stable)
   if (length(stable_index) == 0L) {
-    stop(
-      "No candidate beta produced a valid R0 = 1 profile.",
-      call. = FALSE
+    stop_reconstruction(
+      paste0("No candidate beta produced a valid R0 = 1 profile (status: ",
+             paste(unique(results$status), collapse = ", "), ")."),
+      diagnostics = list(results = results, scan = scan)
     )
   }
 

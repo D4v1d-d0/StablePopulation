@@ -15,6 +15,9 @@
 #' at \eqn{R_0 = 1} relative to a known reference survivorship profile. Raw and
 #' normalized schedules should be treated as distinct analytical inputs.
 #'
+#' Rounding-level violations of the survivorship constraints are corrected
+#' within the supplied validation tolerance. Larger deviations raise an error.
+#'
 #' @param fertility_rates Numeric vector of age-specific fertility rates.
 #' @param lx_reference Numeric reference survivorship profile. It must have the
 #'   same length as \code{fertility_rates}.

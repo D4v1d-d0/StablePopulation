@@ -35,6 +35,9 @@ It does not silently correct observed data or alter the package's internal
 demographic rule. Use it when the scientific analysis is deliberately framed
 at \eqn{R_0 = 1} relative to a known reference survivorship profile. Raw and
 normalized schedules should be treated as distinct analytical inputs.
+
+Rounding-level violations of the survivorship constraints are corrected
+within the supplied validation tolerance. Larger deviations raise an error.
 }
 \examples{
 mx <- c(0, 0, 0.30, 0.75, 0.60, 0.20)

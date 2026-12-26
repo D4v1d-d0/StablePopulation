@@ -55,28 +55,31 @@ name.}
 
 \item{beta_column}{Optional explicit fixed-beta column name.}
 
-\item{tol}{Positive numerical tolerance for root finding.}
+\item{tol}{Positive numerical tolerance for root finding in log-alpha.}
 
 \item{r0_tolerance}{Positive numerical tolerance for the \eqn{R_0 = 1}
 check.}
 
 \item{output_detail}{One of \code{"standard"} or \code{"full"}. The
 default \code{"standard"} output contains only \code{Overview} and one
-\code{Result_<sheet>} worksheet per processed input sheet. The
+\code{Result_<sheet>} worksheet per analysed input sheet. The
 \code{"full"} output additionally contains \code{Candidates_<sheet>}
-for select and scan routes, \code{Profiles_<sheet>} for scan routes, and
+for select and scan routes (and failed fixed-beta routes),
+\code{Profiles_<sheet>} for scan routes, and
 a final \code{Metadata} worksheet.}
 }
 \value{
 Invisibly, a list with \code{output_file}, one result object per
-processed input sheet, and a metadata table that also records skipped
-sheets. Metadata is returned regardless of \code{output_detail}.
+analysed input sheet, and a metadata table that records processed, failed
+and skipped sheets. For a failed fixed or select route, the result is
+an error condition containing numerical diagnostics. Metadata is returned
+regardless of \code{output_detail}.
 }
 \description{
 Reads one or more Excel sheets containing a fertility schedule and an
 optional observed-survivorship profile. The default workbook is designed for
 direct use: it starts with an overview and then provides one result sheet per
-processed input sheet. A full audit workbook can be requested when candidate
+analysed input sheet. A full audit workbook can be requested when candidate
 and profile diagnostics are needed.
 }
 \details{
@@ -102,6 +105,12 @@ A select or fixed-beta route produces one reconstructed profile. A scan route
 does not choose one arbitrary beta: its result sheet lists the stable
 candidates, or terminal-window-admissible candidates when a terminal window
 is supplied.
+
+Reconstruction failures are recorded as Failed in Overview, with the
+reason in Notes and the corresponding result sheet. The other input
+sheets are analysed normally. Full output includes available candidate
+diagnostics even when no valid profile can be reconstructed. Invalid input
+tables and workbook I/O errors raise an error.
 
 The Excel workflow analyses fertility exactly as supplied; it never applies
 implicit fertility normalisation. When a schedule must be rescaled relative

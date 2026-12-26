@@ -23,7 +23,7 @@
 #' @param fertility_rates Numeric vector of non-negative age-specific fertility
 #'   rates.
 #' @param beta_values Positive Weibull shape values to scan.
-#' @param tol Positive numerical tolerance for root finding.
+#' @param tol Positive numerical tolerance for root finding in log-alpha.
 #' @param r0_tolerance Positive tolerance for the numerical \eqn{R_0} check.
 #' @param terminal_window Optional numeric vector \code{c(lower, upper)} in
 #'   \code{[0, 1]}. A stable profile is terminally admissible when its final
@@ -35,7 +35,9 @@
 #'   beta), \code{admissible_summary}, \code{profiles_admissible}, and
 #'   \code{terminal_extremes} when an active terminal window retains at least
 #'   one profile. \code{checks} records the numbers of scanned, stable, and
-#'   admissible candidates.
+#'   admissible candidates. Failed candidates have missing alpha and profile
+#'   values; their status, available approximation and demographic residual
+#'   are retained.
 #'
 #' @seealso [select_beta()] for the route with observed survivorship,
 #'   [reconstruct_population()] for one fixed beta, and
@@ -97,6 +99,7 @@ scan_beta <- function(
     terminal_admissible = rep(NA, n_beta),
     admissible = rep(FALSE, n_beta),
     status = rep(NA_character_, n_beta),
+    alpha_approximation = rep(NA_real_, n_beta),
     stringsAsFactors = FALSE
   )
 
@@ -118,7 +121,14 @@ scan_beta <- function(
       )
     )
 
-    summary_table$alpha[index] <- solution$alpha
+    summary_table$alpha[index] <- if (isTRUE(solution$converged)) {
+      solution$alpha
+    } else {
+      NA_real_
+    }
+    if (!isTRUE(solution$converged)) {
+      summary_table$alpha_approximation[index] <- solution$alpha
+    }
     summary_table$R0[index] <- solution$R0
     summary_table$residual[index] <- solution$residual
     summary_table$stable[index] <- isTRUE(solution$converged)

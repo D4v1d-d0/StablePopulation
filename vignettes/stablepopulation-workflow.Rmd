@@ -271,7 +271,12 @@ fixed
 knitr::kable(fixed$table, digits = 4)
 ```
 
-This route solves `alpha` under \(R_0 = 1\) for the chosen `beta`. It is useful
+This route solves `alpha` under \(R_0 = 1\) for the chosen `beta`. For a positive
+beta, the fertility schedule has a unique finite solution when
+\(m_0 < 1 < \sum_x m_x\). The internal solver uses the first and last positive
+fertile ages to determine a search interval, solves in log-alpha, and checks
+the demographic residual using the conventional Weibull survival function.
+It is useful
 for sensitivity analysis, for reproducing a predefined scenario, or for using a
 shape value selected outside the current dataset.
 

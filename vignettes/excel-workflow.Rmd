@@ -231,6 +231,7 @@ The function is deliberately strict about data tables.
 | Multiple possible fertility columns | The run stops unless the column is supplied explicitly. |
 | Output path equals input path | The run stops to avoid overwriting the input workbook. |
 | Non-data sheets | Skipped by default when all sheets are inspected. |
+| Failed reconstructions | Recorded as Failed in Overview, with the reason in Notes; remaining sheets are processed. Full output retains available candidate diagnostics. |
 
 This strictness is useful for reproducibility. It is better for the workflow to
 fail early than to silently analyse the wrong column or remove biologically

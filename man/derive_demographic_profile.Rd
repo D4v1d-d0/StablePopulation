@@ -42,6 +42,9 @@ Conditional survival is \eqn{B_x = l_{x+1}/l_x}. It is returned as
 \code{NA} when the denominator is zero, because the conditional ratio is
 then undefined. If fertility is supplied, the result also contains
 \eqn{l_xm_x}, the resulting \eqn{R_0}, and a numerical stability check.
+
+Rounding-level violations of the survivorship constraints are corrected
+within the supplied validation tolerance. Larger deviations raise an error.
 }
 \examples{
 mx <- c(0, 0, 0.30, 0.75, 0.60, 0.20)

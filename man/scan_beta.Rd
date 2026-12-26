@@ -18,7 +18,7 @@ rates.}
 
 \item{beta_values}{Positive Weibull shape values to scan.}
 
-\item{tol}{Positive numerical tolerance for root finding.}
+\item{tol}{Positive numerical tolerance for root finding in log-alpha.}
 
 \item{r0_tolerance}{Positive tolerance for the numerical \eqn{R_0} check.}
 
@@ -33,7 +33,9 @@ terminal admissibility), \code{profiles} (one survivorship column per
 beta), \code{admissible_summary}, \code{profiles_admissible}, and
 \code{terminal_extremes} when an active terminal window retains at least
 one profile. \code{checks} records the numbers of scanned, stable, and
-admissible candidates.
+admissible candidates. Failed candidates have missing alpha and profile
+values; their status, available approximation and demographic residual
+are retained.
 }
 \description{
 For every candidate \eqn{\beta}, calculates the corresponding \eqn{\alpha},

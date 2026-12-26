@@ -26,7 +26,9 @@ A validated numeric survivorship vector.
 \description{
 Checks that a survivorship vector \eqn{l_x} is finite, one-dimensional,
 bounded between zero and one, starts at one, and is non-increasing with age.
-Tiny rounding deviations within \code{tolerance} are accepted and then
-clipped to the interval \code{[0, 1]}.
+Tiny rounding deviations within \code{tolerance} are accepted. Values
+are clipped to \code{[0, 1]}, the first value is set to one, and small
+upward deviations are clipped to the preceding minimum. The maximum
+correction of any individual value must stay within the tolerance.
 }
 \keyword{internal}

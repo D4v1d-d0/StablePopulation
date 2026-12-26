@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 title: "StablePopulation: Reconstructs Stable and Stationary Survivorship Profiles"
-version: 1.1.0.9000
-date-released: 2026-06-25
+version: 1.1.0
+date-released: 2026-12-26
 license: GPL-3.0-only
 repository-code: "https://github.com/D4v1d-d0/StablePopulation"
 authors:

@@ -1,126 +1,125 @@
-# Internal alpha solver used by the extended StablePopulation workflow.
-# This helper is internal and intentionally not exported.
+# Internal alpha solver used by the StablePopulation workflow.
+# The same conventional Weibull model is solved in log(alpha) for stability.
 solve_alpha <- function(
   beta,
   fertility_rates,
   tol = 1e-12,
-  r0_tolerance = 1e-8,
-  lower = 1e-12,
-  initial_upper = 1,
-  max_upper = 1e12
+  r0_tolerance = 1e-8
 ) {
-  # Validate all scalar and vector inputs before solving.
   fertility_rates <- validate_fertility_rates(fertility_rates)
-  beta <- validate_beta_values(beta)
   if (length(beta) != 1L) {
-    stop(
-      "'beta' must contain exactly one positive value.",
-      call. = FALSE
-    )
+    stop("'beta' must contain exactly one positive value.", call. = FALSE)
   }
-
+  beta <- validate_beta_values(beta)
   tol <- validate_positive_scalar(tol, "tol")
   r0_tolerance <- validate_positive_scalar(r0_tolerance, "r0_tolerance")
-  lower <- validate_positive_scalar(lower, "lower")
-  initial_upper <- validate_positive_scalar(initial_upper, "initial_upper")
-  max_upper <- validate_positive_scalar(max_upper, "max_upper")
-
-  if (initial_upper <= lower || max_upper <= lower) {
-    stop(
-      "The upper search bounds must be greater than 'lower'.",
-      call. = FALSE
-    )
-  }
 
   age <- seq.int(0L, length(fertility_rates) - 1L)
+  positive <- which(age > 0 & fertility_rates > 0)
+  m0 <- fertility_rates[1L]
+  mx <- fertility_rates[positive]
+  M <- sum(mx)
+  target <- 1 - m0
 
-  # The demographic objective is monotone non-decreasing in alpha.
-  objective <- function(alpha) {
-    lx <- weibull_survival(alpha = alpha, beta = beta, age = age)
-    sum(lx * fertility_rates) - 1
+  answer <- function(status, alpha = NA_real_, residual = NA_real_,
+                     bracket = c(NA_real_, NA_real_), converged = FALSE) {
+    list(alpha = alpha, R0 = residual + 1, residual = residual,
+         converged = converged, status = status, bracket = bracket, beta = beta)
   }
 
-  f_lower <- objective(lower)
-  if (!is.finite(f_lower)) {
-    return(list(
-      alpha = NA_real_, R0 = NA_real_, residual = NA_real_,
-      converged = FALSE, status = "non_finite_lower_objective",
-      bracket = c(lower, NA_real_), beta = beta
-    ))
+  # For positive beta the objective is strictly increasing whenever fertility
+  # occurs at a positive age. A unique finite root requires 0 < 1 - m0 < M.
+  if (m0 == 1 && length(positive) == 0L) {
+    return(answer("non_unique_root", residual = 0))
+  }
+  if (target <= 0 || M <= target) {
+    return(answer("no_finite_root"))
+  }
+  if (!is.finite(M)) {
+    return(answer("non_finite_fertility_sum"))
   }
 
-  # A positive lower-bound objective means no interior alpha can lower R0 to 1.
-  if (f_lower > r0_tolerance) {
-    return(list(
-      alpha = NA_real_, R0 = f_lower + 1, residual = f_lower,
-      converged = FALSE, status = "no_root_above_lower_bound",
-      bracket = c(lower, NA_real_), beta = beta
-    ))
+  log_age <- log(age[positive])
+  objective <- function(z) {
+    sum(mx * exp(-exp(beta * (log_age - z)))) - target
   }
 
-  # Retain a boundary solution only when it already meets the tolerance.
-  if (abs(f_lower) <= r0_tolerance) {
-    return(list(
-      alpha = lower, R0 = f_lower + 1, residual = f_lower,
-      converged = TRUE, status = "lower_boundary_solution",
-      bracket = c(lower, lower), beta = beta
-    ))
+  # At the two fertile-age extremes, the survival at that age equals target/M.
+  # These endpoints bracket the unique root, since the remaining ages lie
+  # between them. Compute log(target/M) accurately when the ratio is near 1.
+  log_q <- if (target / M > 0.5) {
+    log1p(-(M - target) / M)
+  } else {
+    log(target) - log(M)
+  }
+  shift <- log(-log_q) / beta
+  z_min <- log(.Machine$double.xmin * .Machine$double.eps)
+  z_max <- log(.Machine$double.xmax)
+  padding <- 1e-8 * max(1, abs(shift))
+  lo <- max(z_min, min(log_age) - shift - padding)
+  hi <- min(z_max, max(log_age) - shift + padding)
+
+  if (!is.finite(lo) || !is.finite(hi) || lo > hi) {
+    return(answer("root_not_representable"))
+  }
+  f_lo <- objective(lo)
+  f_hi <- objective(hi)
+
+  # Allow for rounding at a tightly computed bracket. This uses the same
+  # log-scale objective and solver, with the full representable alpha domain.
+  if (f_lo > 0 || f_hi < 0) {
+    lo <- z_min
+    hi <- z_max
+    f_lo <- objective(lo)
+    f_hi <- objective(hi)
+  }
+  bracket <- exp(c(lo, hi))
+  if (!is.finite(f_lo) || !is.finite(f_hi) || f_lo > 0 || f_hi < 0) {
+    return(answer("root_not_representable", bracket = bracket))
   }
 
-  upper <- max(initial_upper, lower * 10)
-  upper <- min(upper, max_upper)
-  f_upper <- objective(upper)
-
-  # Expand the upper bound until the sign changes or the maximum bound is reached.
-  while (is.finite(f_upper) && f_upper < 0 && upper < max_upper) {
-    next_upper <- min(upper * 10, max_upper)
-    if (identical(next_upper, upper)) {
-      break
-    }
-    upper <- next_upper
-    f_upper <- objective(upper)
-  }
-
-  if (!is.finite(f_upper)) {
-    return(list(
-      alpha = NA_real_, R0 = NA_real_, residual = NA_real_,
-      converged = FALSE, status = "non_finite_upper_objective",
-      bracket = c(lower, upper), beta = beta
-    ))
-  }
-
-  if (f_upper < 0) {
-    return(list(
-      alpha = NA_real_, R0 = f_upper + 1, residual = f_upper,
-      converged = FALSE, status = "no_root_within_upper_bound",
-      bracket = c(lower, upper), beta = beta
-    ))
-  }
-
+  # Preserve the last approximation for diagnostics if the iteration limit
+  # is reached; it cannot be accepted as a verified solution.
+  root_warning <- FALSE
   root <- tryCatch(
-    stats::uniroot(objective, interval = c(lower, upper), tol = tol)$root,
-    error = function(error) error
+    withCallingHandlers(
+      stats::uniroot(objective, c(lo, hi), f.lower = f_lo, f.upper = f_hi,
+                     tol = tol),
+      warning = function(w) {
+        root_warning <<- TRUE
+        invokeRestart("muffleWarning")
+      }
+    ),
+    error = function(e) NULL
   )
-
-  if (inherits(root, "error") || !is.finite(root) || root <= 0) {
-    return(list(
-      alpha = NA_real_, R0 = NA_real_, residual = NA_real_,
-      converged = FALSE, status = "uniroot_failure",
-      bracket = c(lower, upper), beta = beta
-    ))
+  if (is.null(root)) {
+    return(answer("uniroot_failure", bracket = bracket))
   }
 
-  residual <- objective(root)
-  R0 <- residual + 1
-  converged <- is.finite(R0) && abs(residual) <= r0_tolerance
+  alpha <- exp(root$root)
+  if (!is.finite(alpha) || alpha <= 0) {
+    return(answer("root_not_representable", bracket = bracket))
+  }
 
-  list(
-    alpha = as.numeric(root),
-    R0 = as.numeric(R0),
-    residual = as.numeric(residual),
-    converged = converged,
-    status = if (converged) "converged" else "root_outside_R0_tolerance",
-    bracket = c(lower, upper),
-    beta = beta
-  )
+  # Verify the rounded alpha using the public conventional Weibull expression.
+  residual <- sum(weibull_survival(alpha, beta, age) * fertility_rates) - 1
+  converged <- !root_warning && is.finite(residual) &&
+    abs(residual) <= r0_tolerance
+  status <- if (root_warning) {
+    "uniroot_nonconvergence"
+  } else if (converged) {
+    "converged"
+  } else {
+    "root_outside_R0_tolerance"
+  }
+  answer(status, alpha, residual, bracket, converged)
+}
+
+# Distinguish an expected reconstruction failure from invalid inputs or
+# unexpected programming/I/O errors. Batch workflows can catch this condition.
+stop_reconstruction <- function(message, diagnostics = NULL) {
+  stop(structure(
+    list(message = message, call = NULL, diagnostics = diagnostics),
+    class = c("stable_population_reconstruction_error", "error", "condition")
+  ))
 }

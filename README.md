@@ -1,7 +1,7 @@
 # StablePopulation
 
 [![CRAN status](https://www.r-pkg.org/badges/version/StablePopulation)](https://CRAN.R-project.org/package=StablePopulation)
-[![License: GPL-3](https://img.shields.io/badge/License-GPL--3-blue.svg)](https://www.r-project.org/licenses/gpl-3.0.en.html)
+[![License: GPL-3](https://img.shields.io/badge/License-GPL--3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
 
 `StablePopulation` reconstructs discrete Weibull survivorship profiles under a
 stable and stationary population assumption. The package is the demographic
@@ -26,12 +26,11 @@ An age column supplied in Excel is retained as an output label, but it does not
 change this internal index. The package therefore assumes consecutive classes;
 it does not treat an Excel age label as a separate numerical time scale.
 
-## Development status
+## Version and development status
 
-The CRAN release is version 1.0.3. The GitHub development version,
-1.1.0.9000, preserves the historical workflow and adds explicit reconstruction
+Version 1.1.0 preserves the historical workflow and adds explicit reconstruction
 routes, robust numerical diagnostics, and the demographic quantities needed by
-later ecological modules.
+later ecological modules. See the CRAN badge for the currently published version.
 
 The development is linked primarily to the doctoral work of David
 Palacios-Morales at the Universidad Complutense de Madrid (UCM), while retaining
@@ -39,7 +38,7 @@ his University of Burgos (UBU) affiliation.
 
 ## Documentation vignettes
 
-The development version includes several English vignettes. They are intended
+The package includes several English vignettes. They are intended
 as reproducible tutorials rather than terse function help pages.
 
 | Vignette | Purpose |
@@ -314,8 +313,9 @@ Result_<input sheet 2>
 ```
 
 `Overview` records the route, selected parameters where applicable, RMSE for a
-selection route, numerical `R0` checks, scan status, and notes about skipped or
-non-unique cases. Selected and fixed-beta result sheets contain age labels,
+selection route, numerical `R0` checks, scan status, and notes about skipped, failed or
+non-unique cases. Failed reconstructions are recorded by sheet and subsequent
+sheets are processed normally. Selected and fixed-beta result sheets contain age labels,
 fertility, observed survivorship when available, reconstructed survivorship,
 `R`, `D`, `D_relative`, and `B`.
 
@@ -389,14 +389,14 @@ Use:
 citation("StablePopulation")
 ```
 
-The published CRAN release is version 1.0.3 and has the package DOI:
+The package-level CRAN DOI is:
 
 ```text
 10.32614/CRAN.package.StablePopulation
 ```
 
-The development version should be cited as the GitHub development version shown
-by `citation("StablePopulation")`.
+Cite the installed package version and the methodological article as shown by
+`citation("StablePopulation")`.
 
 ## License
 

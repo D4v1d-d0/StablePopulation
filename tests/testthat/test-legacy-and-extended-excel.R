@@ -237,13 +237,17 @@ test_that("scan output clearly reports when no stable candidate exists", {
   )
   openxlsx::saveWorkbook(workbook, input_file, overwrite = TRUE)
 
-  result <- run_reconstruction_excel(
-    input_file = input_file,
-    output_file = output_file,
-    beta_values = c(0.5, 1)
+  expect_warning(
+    result <- run_reconstruction_excel(
+      input_file = input_file,
+      output_file = output_file,
+      beta_values = c(0.5, 1)
+    ),
+    "1 sheet\\(s\\) failed reconstruction"
   )
 
   processed <- result$metadata[result$metadata$sheet == "no_stable_scan", ]
+  expect_identical(processed$status, "failed")
   expect_identical(processed$route, "scan")
   expect_identical(processed$overview_R0, "")
   expect_identical(

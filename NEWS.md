@@ -1,8 +1,8 @@
 # NEWS for StablePopulation
 
-## 1.1.0.9000 - 2026-06-25
+## 1.1.0 - 2026-12-26
 
-Development version prepared during the UCM doctoral stage.
+Prepared during the UCM doctoral stage.
 
 ### Reconstruction routes and derived profiles
 
@@ -42,16 +42,33 @@ Development version prepared during the UCM doctoral stage.
   such as `Age (years)`, `mx (Fertility Rate)`, and `lx (Survivorship)`. In
   `mode = "auto"`, a one-value `Beta` column is used for a fixed-beta route
   when observed survivorship is absent.
-- Restores and preserves `run_analysis()` exactly as the historical
+- Restores the interface of `run_analysis()` from the historical
   StablePopulation 1.0.3 source-tree Excel workflow: the original interactive
   interface, fertility in column B, one fixed beta in cell C2, and one output
   workbook per worksheet/species.
 
 ### Reliability and verification
 
-- Adds shared input validation and a robust internal alpha solver that returns
-  explicit diagnostics rather than silently treating a search endpoint as a
-  valid root.
+- Supports custom beta bounds in the free Weibull fit even when none of the
+  usual optimization starts lies inside the supplied interval. Explicit
+  starting values are checked against their bounds.
+- Corrects rounding-level survivorship violations within the validation
+  tolerance, maintaining non-negative mortality and conditional survival
+  in [0, 1]. Larger deviations are rejected.
+- Handles a single age class correctly in the historical
+  `calculate_population()` helper.
+
+- Uses a shared log-alpha root solver with an analytically derived search
+  interval and verification of the conventional Weibull demographic residual.
+  Both `find_alphas()` and the extended reconstruction routes use this solver.
+  The historical numerical return value of `find_alphas()` is retained for
+  valid reconstructions; a failed reconstruction now raises an informative
+  error instead of returning a search endpoint.
+- Records failed candidates as missing alpha and survivorship values, retaining
+  available numerical diagnostics. Excel batch workflows report failed
+  reconstructions by sheet and continue processing other sheets. Standard
+  output uses the existing Overview status and notes; full output also
+  includes candidate diagnostics.
 - Adds self-contained numerical regression tests against saved Model-V2022
   MATLAB outputs for *Castor fiber* and *Cervus elaphus*, including the
   historical terminal-window scenario range for *C. fiber*.
@@ -70,9 +87,9 @@ Development version prepared during the UCM doctoral stage.
   the role of explicit fertility normalisation and the terminal window.
 - Adds package-level help for choosing a route and interpreting `lx`, `R`, `D`,
   `D_relative`, and `B`.
-- Updates the development citation to identify version 1.1.0.9000 as a GitHub
-  development version while retaining the CRAN DOI for the published 1.0.3
-  release.
+- Updates package citation metadata for version 1.1.0, retaining the
+  package-level CRAN DOI and the methodological article.
+- Updates the maintainer contact to davipala@ucm.es.
 - Adds an English vignette, `stablepopulation-workflow`, with a complete
   step-by-step workflow from input fertility and survivorship data to constrained
   Weibull reconstruction, derived demographic profiles, scenario scanning, and

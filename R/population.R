@@ -54,6 +54,9 @@ weibull_survival <- function(alpha, beta, age) {
 calculate_population <- function(alpha, beta, fertility_rates) {
   # The fertility vector defines the number of age classes in the profile.
   periods <- length(fertility_rates)
+  if (periods == 0L) {
+    stop("'fertility_rates' must contain at least one age class.", call. = FALSE)
+  }
 
   # The historical name "population" represents the normalized survivorship
   # profile used by the original StablePopulation workflow.
@@ -61,7 +64,7 @@ calculate_population <- function(alpha, beta, fertility_rates) {
   population[1] <- 1
 
   # Fill the survivorship profile from age 1 to the final age class.
-  for (i in 2:periods) {
+  for (i in seq_len(periods)[-1L]) {
     population[i] <- weibull_survival(alpha, beta, i - 1)
   }
 

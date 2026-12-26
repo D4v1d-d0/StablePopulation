@@ -12,14 +12,20 @@
 #' used only after fitting to report the \eqn{R_0} implied by the free profile.
 #'
 #' The optimizer uses several starts on a log parameter scale and retains the
-#' best converged fit when available. Inspect \code{attempts} if convergence
+#' best converged fit when available. A log-scale midpoint supplies a starting
+#' value when the beta bounds exclude the usual starts. Inspect \code{attempts} if convergence
 #' diagnostics or sensitivity to starting values are relevant.
+#'
+#' Rounding-level violations of the survivorship constraints are corrected
+#' within the supplied validation tolerance. Larger deviations raise an error.
 #'
 #' @param lx_observed Numeric observed survivorship profile.
 #' @param fertility_rates Optional fertility schedule of the same length as
 #'   \code{lx_observed}.
-#' @param start_alpha Optional positive starting value for \eqn{\alpha}.
-#' @param start_beta Optional positive starting value for \eqn{\beta}.
+#' @param start_alpha Optional positive starting value for \eqn{\alpha},
+#'   within \code{alpha_bounds}.
+#' @param start_beta Optional positive starting value for \eqn{\beta},
+#'   within \code{beta_bounds}.
 #' @param alpha_bounds Positive lower and upper bounds for \eqn{\alpha}.
 #' @param beta_bounds Positive lower and upper bounds for \eqn{\beta}.
 #' @param control Optional list passed to [stats::optim()].
@@ -76,9 +82,15 @@ fit_weibull_free <- function(
 
   if (!is.null(start_alpha)) {
     start_alpha <- validate_positive_scalar(start_alpha, "start_alpha")
+    if (start_alpha < alpha_bounds[1L] || start_alpha > alpha_bounds[2L]) {
+      stop("'start_alpha' must lie within 'alpha_bounds'.", call. = FALSE)
+    }
   }
   if (!is.null(start_beta)) {
     start_beta <- validate_positive_scalar(start_beta, "start_beta")
+    if (start_beta < beta_bounds[1L] || start_beta > beta_bounds[2L]) {
+      stop("'start_beta' must lie within 'beta_bounds'.", call. = FALSE)
+    }
   }
 
   age <- seq.int(0L, length(lx_observed) - 1L)
@@ -92,10 +104,15 @@ fit_weibull_free <- function(
   }
   default_alpha <- min(max(default_alpha, alpha_bounds[1L]), alpha_bounds[2L])
 
+  # A midpoint on the log scale avoids overflow/underflow from multiplying bounds.
+  log_midpoint <- function(bounds) {
+    min(max(exp(mean(log(bounds))), bounds[1L]), bounds[2L])
+  }
+
   # Multiple starts make the free reference fit less dependent on one initial guess.
   alpha_starts <- unique(c(
     default_alpha,
-    sqrt(alpha_bounds[1L] * alpha_bounds[2L]),
+    log_midpoint(alpha_bounds),
     start_alpha
   ))
   alpha_starts <- alpha_starts[
@@ -109,11 +126,8 @@ fit_weibull_free <- function(
       beta_starts <= beta_bounds[2L]
   ]
 
-  if (length(alpha_starts) == 0L || length(beta_starts) == 0L) {
-    stop(
-      "No valid optimization starts remained within the supplied bounds.",
-      call. = FALSE
-    )
+  if (length(beta_starts) == 0L) {
+    beta_starts <- log_midpoint(beta_bounds)
   }
 
   starts <- expand.grid(

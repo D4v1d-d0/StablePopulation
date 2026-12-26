@@ -15,7 +15,7 @@
 #'
 #' @param fertility_rates Numeric vector of age-specific fertility rates.
 #' @param beta Positive Weibull shape parameter.
-#' @param tol Positive numerical tolerance for root finding.
+#' @param tol Positive numerical tolerance for root finding in log-alpha.
 #' @param r0_tolerance Positive tolerance used to assess numerical agreement
 #'   with \eqn{R_0 = 1}.
 #'
@@ -45,13 +45,13 @@ reconstruct_population <- function(
 ) {
   # Validate all inputs once.
   fertility_rates <- validate_fertility_rates(fertility_rates)
-  beta <- validate_beta_values(beta)
   if (length(beta) != 1L) {
     stop(
       "'beta' must contain exactly one positive value.",
       call. = FALSE
     )
   }
+  beta <- validate_beta_values(beta)
   tol <- validate_positive_scalar(tol, "tol")
   r0_tolerance <- validate_positive_scalar(r0_tolerance, "r0_tolerance")
 
@@ -67,10 +67,10 @@ reconstruct_population <- function(
   )
 
   if (!isTRUE(solver$converged)) {
-    stop(
-      "No valid alpha was found under the R0 = 1 constraint (status: ",
-      solver$status, ").",
-      call. = FALSE
+    stop_reconstruction(
+      paste0("No valid alpha was found under the R0 = 1 constraint (status: ",
+             solver$status, ")."),
+      diagnostics = solver
     )
   }
 
@@ -84,9 +84,9 @@ reconstruct_population <- function(
 
   # Guard against unexpected numerical inconsistencies.
   if (!stable) {
-    stop(
+    stop_reconstruction(
       "The reconstructed profile did not satisfy the requested R0 tolerance.",
-      call. = FALSE
+      diagnostics = solver
     )
   }
 

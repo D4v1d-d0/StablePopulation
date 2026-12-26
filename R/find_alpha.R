@@ -37,9 +37,11 @@ alpha_objective <- function(alpha, beta, fertility_rates) {
 #' @param beta A positive numeric value. Weibull shape parameter.
 #' @param fertility_rates A numeric vector of age-specific fertility values
 #'   \eqn{m_x}.
-#' @param tol A positive numeric value. Numerical tolerance passed to
+#' @param tol A positive numeric value. Numerical tolerance in log-alpha passed to
 #'   \code{\link[stats]{uniroot}}. Default is \code{1e-22}.
 #'
+#' @details Uses the shared log-alpha root solver and verifies the demographic
+#'   residual. A failed reconstruction raises an informative error.
 #' @return A numeric value giving the \eqn{\alpha} value associated with the
 #'   supplied \eqn{\beta} and fertility schedule under the stable-stationary
 #'   constraint.
@@ -52,39 +54,13 @@ alpha_objective <- function(alpha, beta, fertility_rates) {
 #'   fertility_rates = c(0, 0, 0.3, 0.7, 0.5)
 #' )
 find_alphas <- function(beta, fertility_rates, tol = 1e-22) {
-  # Search interval for the Weibull scale parameter alpha.
-  lower <- 1e-25
-  upper <- 100000
-
-  # Evaluate the stable-stationary constraint at both interval endpoints.
-  f_lower <- alpha_objective(lower, beta, fertility_rates)
-  f_upper <- alpha_objective(upper, beta, fertility_rates)
-
-  # Use root finding when the interval brackets the stable-stationary target.
-  if (f_lower * f_upper < 0) {
-    root_result <- uniroot(
-      alpha_objective,
-      interval = c(lower, upper),
-      beta = beta,
-      fertility_rates = fertility_rates,
-      tol = tol
+  solution <- solve_alpha(beta, fertility_rates, tol = tol)
+  if (!isTRUE(solution$converged)) {
+    stop_reconstruction(
+      paste0("No valid alpha was found under the R0 = 1 constraint (status: ",
+             solution$status, ")."),
+      diagnostics = solution
     )
-    return(root_result$root)
   }
-
-  # Select the endpoint giving the closest value to the target within the
-  # historical search interval.
-  warning(
-    "The objective function keeps the same sign over the search interval. ",
-    "The returned alpha is the interval endpoint closest to the ",
-    "stable-stationary target R0 = 1 within that interval. ",
-    "Use reconstruct_population() for stricter reconstruction diagnostics.",
-    call. = FALSE
-  )
-
-  if (abs(f_lower) < abs(f_upper)) {
-    lower
-  } else {
-    upper
-  }
+  solution$alpha
 }

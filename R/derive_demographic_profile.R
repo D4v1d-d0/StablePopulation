@@ -18,6 +18,9 @@
 #' then undefined. If fertility is supplied, the result also contains
 #' \eqn{l_xm_x}, the resulting \eqn{R_0}, and a numerical stability check.
 #'
+#' Rounding-level violations of the survivorship constraints are corrected
+#' within the supplied validation tolerance. Larger deviations raise an error.
+#'
 #' @param lx Numeric survivorship profile. It must start at one and be
 #'   non-increasing.
 #' @param fertility_rates Optional fertility schedule with the same length as

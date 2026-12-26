@@ -1,7 +1,7 @@
 Package: StablePopulation
 Title: Reconstructs Stable and Stationary Survivorship Profiles
-Version: 1.1.0.9000
-Date: 2026-06-25
+Version: 1.1.0
+Date: 2026-12-26
 Authors@R: c(
   person(
     given = "David",

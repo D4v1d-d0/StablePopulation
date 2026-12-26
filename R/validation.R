@@ -78,8 +78,10 @@ validate_fertility_rates <- function(fertility_rates, min_length = 2L) {
 #' @description
 #' Checks that a survivorship vector \eqn{l_x} is finite, one-dimensional,
 #' bounded between zero and one, starts at one, and is non-increasing with age.
-#' Tiny rounding deviations within \code{tolerance} are accepted and then
-#' clipped to the interval \code{[0, 1]}.
+#' Tiny rounding deviations within \code{tolerance} are accepted. Values
+#' are clipped to \code{[0, 1]}, the first value is set to one, and small
+#' upward deviations are clipped to the preceding minimum. The maximum
+#' correction of any individual value must stay within the tolerance.
 #'
 #' @param lx_observed Numeric vector of survivorship values.
 #' @param expected_length Optional expected length.
@@ -166,16 +168,20 @@ validate_lx_observed <- function(
     )
   }
 
-  # Survivorship can stay constant or decrease, but cannot increase.
-  if (any(diff(lx_observed) > tolerance)) {
+  # Restore roundoff-level violations of the survival constraints.
+  # Compare every original value to its corrected value so a sequence of
+  # tiny upward steps cannot hide an increase larger than the tolerance.
+  supplied_names <- names(lx_observed)
+  original <- as.numeric(lx_observed)
+  lx_observed <- pmin(pmax(original, 0), 1)
+  lx_observed[1L] <- 1
+  lx_observed <- cummin(lx_observed)
+  if (any(abs(original - lx_observed) > tolerance)) {
     stop(
       "'lx_observed' must be non-increasing with age.",
       call. = FALSE
     )
   }
-
-  supplied_names <- names(lx_observed)
-  lx_observed <- pmin(pmax(as.numeric(lx_observed), 0), 1)
   if (!is.null(supplied_names)) {
     names(lx_observed) <- supplied_names
   }

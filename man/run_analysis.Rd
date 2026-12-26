@@ -31,7 +31,8 @@ the ecoinformatics note. It must be run from a Git checkout or unpacked source
 archive that contains \code{inst/extdata/Input_Data.xlsx}. The historical
 workbook is excluded from built package artifacts, and installed package
 libraries are generally not writable, so this is not a supported installed-
-package workflow.
+package workflow. Reconstruction failures are reported by sheet and the
+remaining sheets continue to be processed.
 
 For new analyses, use \code{run_reconstruction_excel()}, which accepts an
 external workbook and writes results to a user-selected or automatically

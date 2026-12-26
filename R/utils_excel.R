@@ -472,7 +472,8 @@ make_reconstruction_overview <- function(metadata) {
 
   data.frame(
     `Input sheet` = as_blank(metadata$sheet),
-    Status = ifelse(metadata$status == "processed", "Processed", "Skipped"),
+    Status = unname(c(processed = "Processed", skipped = "Skipped",
+                      failed = "Failed")[metadata$status]),
     Method = as_blank(metadata$route),
     Beta = as_blank(metadata$overview_beta),
     Alpha = as_blank(metadata$overview_alpha),

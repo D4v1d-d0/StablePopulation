@@ -22,7 +22,7 @@ same length as \code{fertility_rates}, start at one, and be non-increasing.}
 
 \item{beta_values}{Positive Weibull shape values to scan.}
 
-\item{tol}{Positive numerical tolerance for root finding.}
+\item{tol}{Positive numerical tolerance for root finding in log-alpha.}
 
 \item{r0_tolerance}{Positive tolerance for the numerical \eqn{R_0} check.}
 
@@ -60,6 +60,9 @@ fertility schedule relative to the stable condition, call
 \code{fertility_rates_normalized}. Using raw fertility and using an
 explicitly normalised schedule are different analyses and should remain
 distinguishable.
+
+Rounding-level violations of the survivorship constraints are corrected
+within the supplied validation tolerance. Larger deviations raise an error.
 }
 \examples{
 mx <- c(0, 0, 0.30, 0.75, 0.60, 0.20)
